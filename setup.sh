@@ -28,6 +28,11 @@ print("已写入 .env")
 PY
 fi
 
+# 2.5) 读取 sanitizer 端口（供 patch 写进 base_url + 自检用）；默认 4001
+SANITIZER_PORT="$(grep -E '^SANITIZER_PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '[:space:]')"
+SANITIZER_PORT="${SANITIZER_PORT:-4001}"
+export SANITIZER_PORT
+
 # 3) 合并 Codex config.toml
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 say "合并 Codex 配置: $CODEX_HOME/config.toml"
@@ -53,9 +58,11 @@ for _ in $(seq 1 40); do
   printf "."; sleep 2
 done
 echo
-RESP="$(curl -sS --max-time 60 http://localhost:4001/v1/responses \
+# 默认开思考(enable_thinking)，GLM 先烧 reasoning token；token 预算给小了会在推理阶段
+# 就 status=incomplete、匹配不到 completed 造成误报，所以给足 2000。
+RESP="$(curl -sS --max-time 60 "http://localhost:${SANITIZER_PORT}/v1/responses" \
   -H "Authorization: Bearer any" -H "Content-Type: application/json" \
-  -d '{"model":"glm-5.2","input":"say pong","max_output_tokens":50}' 2>&1 || true)"
+  -d '{"model":"glm-5.2","input":"say pong","max_output_tokens":2000}' 2>&1 || true)"
 if printf '%s' "$RESP" | grep -q '"status":"completed"'; then
   say "✅ 安装成功！"
   echo "   - Codex 默认模型已设为 glm-5.2"

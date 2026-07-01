@@ -21,7 +21,9 @@ services:
     restart: unless-stopped
     depends_on: [litellm]
     ports:
-      - "127.0.0.1:4001:4001"          # Codex 连这个端口
+      # Codex 连这个端口。主机侧端口可用 .env 里 SANITIZER_PORT 改（默认 4001）；
+      # 容器内固定 4001。Windows 上 4001 常被 QQ 等占用，改这个即可。
+      - "127.0.0.1:${SANITIZER_PORT:-4001}:4001"
     volumes:
       - ./sanitizer.py:/app/sanitizer.py:ro
     environment:

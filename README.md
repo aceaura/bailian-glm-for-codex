@@ -30,6 +30,8 @@ Codex ──Responses──▶ glm-sanitizer:4001 ──▶ glm-litellm:4000 ─
 
 ## 快速开始
 
+### macOS / Linux
+
 ```bash
 git clone https://github.com/aceaura/bailian-glm-for-codex.git
 cd bailian-glm-for-codex
@@ -37,7 +39,28 @@ cp .env.example .env          # 然后编辑 .env 填入你的 BAILIAN_API_KEY
 ./setup.sh
 ```
 
-`setup.sh` 会：起容器 → 幂等合并进 `~/.codex/config.toml`（先备份）→ 写占位 `auth.json` → 自检一发。
+### Windows (PowerShell)
+
+Windows 原生 PowerShell 跑不了 `setup.sh`（bash 脚本），用等价的 `setup.ps1`：
+
+```powershell
+git clone https://github.com/aceaura/bailian-glm-for-codex.git
+cd bailian-glm-for-codex
+# 直接把 key 传给脚本（会自动生成并写好 .env）：
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Key sk-你的百炼key
+# 或者先 copy .env.example .env 手动填 key，再不带 -Key 运行：
+#   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+`setup.ps1` 与 `setup.sh` 行为完全一致，只是把 bash/curl 换成了 PowerShell 原生等价物；
+Codex 配置写到 `%USERPROFILE%\.codex\config.toml`（可用 `CODEX_HOME` 环境变量覆盖）。
+> 需要 Docker Desktop（运行中）和 Python；二者用 [winget](https://learn.microsoft.com/windows/package-manager/winget/) 都能装。
+
+> ⚠️ **端口 4001 被占用**：Windows 上 **QQ 常年占用 `127.0.0.1:4001`**，会导致 sanitizer 起不来
+> （`bind: Only one usage of each socket address`）。在 `.env` 里把 `SANITIZER_PORT` 改成别的空闲端口
+> （如 `4501`）再跑 setup 即可——脚本会自动把该端口写进 Codex 的 provider `base_url`。mac/Linux 同理。
+
+`setup.sh` / `setup.ps1` 会：起容器 → 幂等合并进 `~/.codex/config.toml`（先备份）→ 写占位 `auth.json` → 自检一发。
 桌面 App **完全退出后重开**即可，默认模型就是 `glm-5.2`。
 
 > ⚠️ 别在桌面 App 的模型列表里选 GPT 系——那会切到 OpenAI provider（你没配真 key）。GLM-5.2 由配置文件生效，不在那个下拉里。

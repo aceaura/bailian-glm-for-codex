@@ -7,6 +7,14 @@
 """
 import sys, os, shutil, time
 
+# Windows 上 Python 默认用本地代码页(如 GBK)写 stdout/stderr，遇到 ✓/⚠️ 等
+# 非本地字符会抛 UnicodeEncodeError。统一切到 UTF-8，跨平台安全（Linux/mac 本就是 UTF-8）。
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 MARKER = "bailian-glm-for-codex"
 
 TOP = '''# >>> bailian-glm-for-codex >>>  (由 setup.sh 管理，勿手改)
@@ -17,16 +25,19 @@ model_max_output_tokens = 32768
 # <<< bailian-glm-for-codex <<<
 '''
 
+# sanitizer 在本机暴露的端口（Codex 连它）；由 .env 的 SANITIZER_PORT 决定，默认 4001。
+SANITIZER_PORT = os.environ.get("SANITIZER_PORT", "4001").strip() or "4001"
+
 PROV = '''# >>> bailian-glm-for-codex (provider) >>>
 [model_providers.bailian_glm]
 name = "Bailian GLM-5.2 (via local proxy)"
-base_url = "http://localhost:4001/v1"
+base_url = "http://localhost:%s/v1"
 wire_api = "responses"
 
 [model_providers.bailian_glm.http_headers]
 Authorization = "Bearer local-overridden-by-sanitizer"
 # <<< bailian-glm-for-codex (provider) <<<
-'''
+''' % SANITIZER_PORT
 
 DROP_KEYS = {"model", "model_provider", "model_context_window", "model_max_output_tokens"}
 
