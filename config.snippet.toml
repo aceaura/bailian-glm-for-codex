@@ -1,0 +1,19 @@
+# 供参考/手动配置：需要合并进 ~/.codex/config.toml 的内容。
+# 直接跑 ./setup.sh 会自动、幂等地帮你合并（会先备份）。手动合并时注意 TOML 规则：
+# 顶层键必须在所有 [table] 之前，provider 段可放文件末尾。
+
+# --- 顶层键（放到文件最前面，任何 [xxx] 之前）---
+model = "glm-5.2"
+model_provider = "bailian_glm"
+model_context_window = 200000
+model_max_output_tokens = 32768
+
+# --- provider 定义（可放文件末尾）---
+[model_providers.bailian_glm]
+name = "Bailian GLM-5.2 (via local proxy)"
+base_url = "http://localhost:4001/v1"
+wire_api = "responses"
+
+[model_providers.bailian_glm.http_headers]
+# 这个值无所谓——sanitizer 会强制改写成真正的 master key
+Authorization = "Bearer local-overridden-by-sanitizer"

@@ -1,0 +1,36 @@
+# bailian-glm-for-codex —— 两个本地容器把 Codex 接到百炼 GLM-5.2
+# 用法： cp .env.example .env && 填 key && ./setup.sh   （或 docker compose up -d）
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    container_name: glm-litellm
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4000:4000"          # 只绑本机，不暴露局域网
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    environment:
+      BAILIAN_API_KEY: ${BAILIAN_API_KEY:?请在 .env 里设置 BAILIAN_API_KEY}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-glm-local-1234}
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--host", "0.0.0.0"]
+    networks: [glmnet]
+
+  sanitizer:
+    image: ghcr.io/berriai/litellm:main-stable   # 复用同镜像里的 python3，不额外拉镜像
+    container_name: glm-sanitizer
+    restart: unless-stopped
+    depends_on: [litellm]
+    ports:
+      - "127.0.0.1:4001:4001"          # Codex 连这个端口
+    volumes:
+      - ./sanitizer.py:/app/sanitizer.py:ro
+    environment:
+      UPSTREAM: http://litellm:4000
+      UPSTREAM_KEY: ${LITELLM_MASTER_KEY:-sk-glm-local-1234}
+      PORT: "4001"
+    entrypoint: ["python3", "/app/sanitizer.py"]
+    networks: [glmnet]
+
+networks:
+  glmnet:
+    driver: bridge

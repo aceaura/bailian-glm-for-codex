@@ -1,0 +1,15 @@
+model_list:
+  - model_name: glm-5.2
+    litellm_params:
+      model: openai/glm-5.2
+      api_base: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key: os.environ/BAILIAN_API_KEY      # 从容器环境变量注入，不写进文件
+      use_chat_completions_api: true           # 强制 Responses→Chat 桥接
+      extra_body:
+        enable_thinking: true                  # 开思考(质量)；想更快更省改成 false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+litellm_settings:
+  drop_params: true
